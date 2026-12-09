@@ -698,6 +698,13 @@ function odpFakty(cialo, ctx, zn) {
     const konkret = zBazy.find((s) => /\d/.test(s)) || '';
     if (ogolne && konkret) { uwagi.push({ rodzaj: 'ogolnik', cytat: ogolne.slice(0, 120), zrodlo: konkret.slice(0, 160), powod: j === 'pl' ? 'Zdanie mówi ogólnie, a źródło podaje konkretną wartość.' : 'The sentence is vague while the source gives a concrete value.' }); uzyte.add(ogolne.slice(0, 120)); }
   }
+  // Runda C: "wartosc" - Baza podaje wymiar, ktory nie moze sie zgadzac (ponizej centymetra), a artykul ma zdanie z liczba.
+  // Tylko gdy taki wymiar w Bazie jest, wiec wczesniejsze scenariusze dostaja te same uwagi co dotad.
+  if (/"wartosc"/.test(ctx.sys)) {
+    const literowka = zBazy.concat(zdaniaBazy(ctx.usr)).find((s) => /\b0[,.]\d+ ?x ?0[,.]\d+ ?x ?0[,.]\d+ ?cm\b/.test(s)) || '';
+    const zLiczbaWolne = wolne().find((s) => /\d/.test(s)) || '';
+    if (literowka && zLiczbaWolne) { uwagi.push({ rodzaj: 'wartosc', cytat: zLiczbaWolne.slice(0, 120), zrodlo: literowka.slice(0, 160), powod: j === 'pl' ? 'Wymiar poniżej centymetra nie ma sensu dla tego, co opisuje: to literówka w źródle.' : 'A dimension below one centimetre makes no sense for what it describes: a typo in the source.' }); uzyte.add(zLiczbaWolne.slice(0, 120)); }
+  }
   const wynik = { uwagi };
   if (/"pochodzenie"/.test(ctx.sys)) {
     const bezPokrycia = uwagi.filter((u) => ['liczba', 'model', 'brak', 'zakres'].indexOf(u.rodzaj) >= 0).length;

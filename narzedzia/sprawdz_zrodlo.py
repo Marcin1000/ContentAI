@@ -2152,7 +2152,7 @@ KONTROLE += [
     ("RB/fakty-panel-niewyk", "panel Faktow: fakty niewykorzystane z polami do zaznaczenia i przyciskiem Dopisz do tekstu",
      "onclick=\"dopiszNiewykorzystane()\"", None, None),
     ("RB/fakty-do-poprawy", "do poprawy takze zdania z wiedzy modelu i ogolnik z fragmentem zrodla",
-     "const RODZAJE_DO_POPRAWY = ['liczba', 'model', 'ogolnik', 'brak', 'zakres', 'sprzecznosc', 'konflikt'];",
+     "const RODZAJE_DO_POPRAWY = ['liczba', 'model', 'ogolnik', 'wartosc', 'brak', 'zakres', 'sprzecznosc', 'konflikt'];",
      "const RODZAJE_DO_POPRAWY = ['liczba', 'brak', 'zakres', 'sprzecznosc', 'konflikt'];", None),
     ("RB/fakty-source", "poprawa: uwaga z linia SOURCE dostaje wartosc ze zrodla zamiast znikac",
      "+ '- A finding with a SOURCE line: the source states the concrete value. Replace the vague or wrong wording with '", None, None),
@@ -2370,6 +2370,22 @@ KONTROLE += [
      "pokazPowiadomienie(tekstZ('kb-usunieto', { nazwa: usuniety.name }), 'info', 0, { etykieta: _t('kb-cofnij'), akcja: function () {\n    docs.splice(miejscePrzywracanegoDokumentu(usuniety, i), 0, usuniety);", None, None),
     ("UI-Z/kb-cofnij-kolejnosc", "'Cofnij' wedlug kolejnosci dodania, nie samego indeksu (dwa usuniecia cofniete w innej kolejnosci dawaly [A, C, B], przeglad PR #83)",
      "added: new Date(Math.max(Date.now(), ostatni + 1))", "docs.splice(Math.min(i, docs.length), 0, usuniety);", None),
+    # Runda C (test agencji 2026-11-23): wymog konkretu przepisal literowke zrodla, ucial jednostke i przeniosl limit
+    # calej uslugi na wariant; pola formularza wrocily z wnioskiem spoza zrodla.
+    ("RC/wartosc-z-sensem", "pisanie: wartosc ze zrodla musi miec sens (literowka zrodla nie przechodzi, bez zgadywania poprawki), z jednostka i w swoim zakresie",
+     "    + '\\n\\nCHECK EVERY VALUE BEFORE YOU USE IT:\\n'", None, None),
+    ("RC/wnioski-i-strona", "pisanie: tylko wnioski zrodla, elementy strony (formularz i pola, klauzula o danych) to nie fakty o temacie",
+     "    + '- State only conclusions the sources draw. Do not infer who an offer is for", None, None),
+    ("RC/kontrola-wartosc", "kontrola faktow: kategoria 'wartosc' (bez sensu takze wiernie ze zrodla, utracona jednostka) z fragmentem zrodla",
+     "    + '  \"wartosc\"   - a value that cannot be right for what it describes, even when a source states it word for '", None, None),
+    ("RC/kontrola-zakres", "kontrola faktow: 'zakres' obejmuje wartosc z innej uslugi lub wariantu, wniosek spoza zrodla i elementy strony",
+     "    + 'tax rule the sources never state; a value the source gives for a different service, variant, channel or '", None, None),
+    ("RC/lista-czesciowa", "test w druga strone: lista ze zrodla uzyta czesciowo trafia do 'Do dopisania ze zrodel'",
+     "A list in the knowledge base counts as used only when the '", None, None),
+    ("RC/redaktor-wartosc", "redaktor: wartosc bez sensu oznaczona IMPLAUSIBLE VALUE, bez linii SOURCE do przepisania, bez zgadywania poprawki",
+     "    + (rodzaj === 'wartosc' ? '\\n   IMPLAUSIBLE VALUE' + (wartosc ? ' (the source says: \"' + wartosc + '\")' : '') : '');", None, None),
+    ("RC/dopisz-wartosc", "Dopisz do tekstu: wartosc, ktora nie moze sie zgadzac, nie jest dopisywana",
+     "    + '- A value that cannot be right for what it describes (a typo in the source, such as a parcel 0.5 cm long) is not '", None, None),
     ("UI-Z/raport-bez-zargonu", "raport widocznosci (okno, TXT, DOCX, PDF): zdania z kluczy rep-*, bez zargonu i 'Snapshot'",
      "function powodPriorytetu(p) {", "re:Benchmarkuj narrację|treść AI-ready|i schema dla|definicje encji|Trend vs poprzedni|Per zapytanie|'Snapshot: '", None),
     ("UI-Z/raport-wnioski", "raport widocznosci: wnioski i zalecenia z kluczy (jeden tekst w oknie i w plikach)",
@@ -2442,6 +2458,12 @@ KONTROLE_BIBLIOTEK = [
 
 # Pliki serwera i narzedzi (sciezka od katalogu repozytorium): (kod, opis, plik, jest, niema).
 KONTROLE_PLIKOW = [
+    # Runda C (2026-11-23, przeglad PR #84): formularz bez <form> - listy wyboru, pola tekstowe, okna i etykiety pol
+    # nie trafiaja do bazy wiedzy; etykiety harmonijki FAQ i przyciski zostaja.
+    ("RC/strona-formularz", "pobieranie strony: select, textarea i dialog wycinane jak form",
+     "serwer/strona.js", "'nav', 'header', 'footer', 'form', 'iframe', 'aside', 'select', 'textarea', 'dialog']", None),
+    ("RC/strona-etykiety", "pobieranie strony: etykieta pola formularza (z polem w srodku albo tuz przed polem) wycinana, inne etykiety zostaja",
+     "serwer/strona.js", "  t = bezEtykietPol(t, ' ');", None),
     ("UI-Z/email-koszt-ai", "e-mail powitalny: koszt AI tego jednego artykulu (jak w aplikacji, nie 'koszt modelu tego jednego tekstu')",
      "serwer/poczta-szablony.js", "koszt AI tego jednego artykułu pokrywamy my.", "koszt modelu tego jednego tekstu"),
     ("UI-Z/ekrany-dane-marki", "usuwanie konta: 'dane marki' i kopia historii w Historii (jak w aplikacji)",

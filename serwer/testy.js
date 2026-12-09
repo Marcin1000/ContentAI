@@ -961,6 +961,27 @@ async function testyStrony() {
     sprawdz('lista zachowuje punkty', t.includes('- Pakiet do 5 osób'));
     sprawdz('encje sa odkodowane', t.includes('Łodzi') && !t.includes('&#322;') && !t.includes('&#243;'));
     sprawdz('bez znacznikow HTML', !/<[a-z]/i.test(t));
+    // Runda C: formularz bez <form> (pola w zwyklych blokach), okno kontaktu i zgody to nie tresc o ofercie.
+    const zFormularzem = `<main><p>Usługa obejmuje montaż w 2 dni robocze i gwarancję do kwoty z zamówienia.</p>
+      <div class="pola"><select name="kraj"><option>Wybierz województwo</option><option>Region A</option></select>
+      <textarea placeholder="x">Opisz swoją wiadomość do działu sprzedaży</textarea></div>
+      <dialog open><p>Administratorem danych osobowych z formularza jest spółka</p></dialog>
+      <p>Termin montażu zamawia się w panelu klienta przed godziną 14.</p></main>`;
+    const tf = strona.naTekst(zFormularzem);
+    sprawdz('lista wyboru, pole tekstowe i okno dialogowe nie trafiaja do tekstu (Runda C)',
+      !tf.includes('Wybierz województwo') && !tf.includes('Opisz swoją wiadomość') && !tf.includes('Administratorem danych'));
+    sprawdz('tresc wokol formularza zostaje (Runda C)', tf.includes('montaż w 2 dni robocze') && tf.includes('przed godziną 14'));
+    // Przeglad PR #84: etykiety pol formularza bez <form> tez wypadaja, pytania FAQ (etykieta harmonijki, przycisk) zostaja.
+    const pola = `<main><p>Montaż obejmuje podłączenie i pierwsze uruchomienie urządzenia w dniu wizyty.</p>
+      <div class="pole"><label for="imie">Imię i nazwisko*</label> <input id="imie" name="imie"></div>
+      <div class="pole"><label>Numer telefonu kontaktowego <input type="tel" name="tel"></label></div>
+      <input type="checkbox" id="q1"><label for="q1">Od czego zależy cena montażu?</label><div>Cena zależy od mocy urządzenia.</div>
+      <h3><button aria-expanded="false">Ile trwa pierwsze uruchomienie?</button></h3><p>Uruchomienie trwa godzinę.</p></main>`;
+    const tp = strona.naTekst(pola);
+    sprawdz('etykiety pol formularza (przed polem i z polem w srodku) nie trafiaja do tekstu (przeglad PR #84)',
+      !tp.includes('Imię i nazwisko') && !tp.includes('Numer telefonu kontaktowego'));
+    sprawdz('pytania FAQ w etykiecie harmonijki i w przycisku zostaja (przeglad PR #84)',
+      tp.includes('Od czego zależy cena montażu?') && tp.includes('Ile trwa pierwsze uruchomienie?') && tp.includes('Cena zależy od mocy urządzenia.'));
   }
 
   console.log('\n  strona - pobieranie');
