@@ -5486,8 +5486,9 @@ var I18N = {
     'fakty-powod-brak':'Żadne źródło nie podaje tej informacji.',
     'fakty-rodzaj-model':'Z wiedzy AI',
     'fakty-powod-model':'Żadne źródło tego nie podaje. Zdanie pochodzi z wiedzy AI, nie z Twoich dokumentów.',
-    'fakty-rodzaj-ogolnik':'Ogólnik zamiast konkretu ze źródła',
+    'fakty-rodzaj-ogolnik':'Ogólnik zamiast konkretu ze źródła','fakty-rodzaj-wartosc':'Wartość, która nie może się zgadzać',
     'fakty-powod-ogolnik':'Źródło podaje tu konkretną wartość. Odpowiedź AI zacytuje konkret, ogólnika nie.',
+    'fakty-powod-wartosc':'Ta wartość nie ma sensu dla tego, co opisuje, albo zgubiła jednostkę. Może to być błąd już w źródle: sprawdź liczbę i jednostkę u wydawcy.',
     'fakty-w-zrodle':'W źródle:',
     'fakty-pochodzenie':'Skąd pochodzą informacje',
     'fakty-poch-zrodla':'Ze źródeł: {n}',
@@ -6498,8 +6499,9 @@ var I18N = {
     'fakty-powod-brak':'No source states this.',
     'fakty-rodzaj-model':'From the AI\'s knowledge',
     'fakty-powod-model':'No source states this. The sentence comes from the AI\'s knowledge, not from your documents.',
-    'fakty-rodzaj-ogolnik':'Vague where the source is specific',
+    'fakty-rodzaj-ogolnik':'Vague where the source is specific','fakty-rodzaj-wartosc':'Value that cannot be right',
     'fakty-powod-ogolnik':'The source gives a concrete value here. An AI answer quotes the value, not a vague phrase.',
+    'fakty-powod-wartosc':'This value makes no sense for what it describes, or it lost its unit. The error may already be in the source: check the figure and the unit with the publisher.',
     'fakty-w-zrodle':'In the source:',
     'fakty-pochodzenie':'Where the information comes from',
     'fakty-poch-zrodla':'From your sources: {n}',
@@ -8748,7 +8750,25 @@ function blokKonkretu() {
     + '- Before you finish, scan the sources for limits, conditions and requirements that answer the reader\'s '
     + 'question. Each one the article touches is stated with its value, exactly as the source gives it.\n'
     + '- This never licenses a value the sources do not give. With no value in the sources, say only what the '
-    + 'sources say, or leave the point out.';
+    + 'sources say, or leave the point out.'
+    // Runda C (agencja, 2026-11-23): wymog konkretu zadzialal za mocno. Teksty przepisaly literowke zrodla (wymiary paczki
+    // w centymetrach ponizej jednego centymetra), jeden ucial jednostke, inny przeniosl limit calej uslugi na jej wariant
+    // (dobra liczba, zly zakres). Pola formularza wrocily z wnioskiem, ktorego strona nie wyciaga ("pola obowiazkowe,
+    // wiec oferta jest dla firm"), i z klauzula o administratorze danych.
+    + '\n\nCHECK EVERY VALUE BEFORE YOU USE IT:\n'
+    + '- A value must make sense for what it describes. A parcel 0.5 cm long, a room of 2 m2 for a family, a weight of '
+    + '0 kg, a delivery time of 400 days or a share above 100% is a typo in the source, not a fact. Do not copy it and '
+    + 'do not repair it by guessing the unit or the digits: leave that value out and say only what is certain.\n'
+    + '- Copy every value with its unit (cm, m, kg, days, PLN, %), exactly as the source gives it. A number without its '
+    + 'unit is incomplete. When the source gives no unit, do not supply one.\n'
+    + '- Keep every value inside its scope. A limit the source states for a whole service, a country, a product variant, '
+    + 'a channel or a customer group applies only there. Never move it to a neighbouring item, even when the source '
+    + 'lists the two side by side. The number is right only together with what it applies to.\n'
+    + '- State only conclusions the sources draw. Do not infer who an offer is for, why a rule exists or what a '
+    + 'requirement implies ("the field is mandatory, so the offer is for businesses").\n'
+    + '- The web page around the content is not a fact about the subject: a contact or order form and its fields, a '
+    + 'newsletter sign-up, a cookie or privacy notice, a clause naming the data controller, navigation and footer text. '
+    + 'Leave them out unless the article is about them.';
 }
 
 // UWAGA 2: "nadinterpretowanie zrodel". Zrodlo mowilo o usludze w jednym kraju,
@@ -11559,7 +11579,7 @@ async function uruchomKontroleFaktow(wymus) {
     + 'Check WHERE every statement comes from, not only whether it is true. A statement that is plausible '
     + 'or even correct, but that no source states, comes from the model\'s own knowledge, and the reader '
     + 'cannot tell it apart from what the sources say.\n'
-    + 'Report ONLY problems, in these ' + (sieciowe.length ? 'eight' : 'seven') + ' categories:\n'
+    + 'Report ONLY problems, in these ' + (sieciowe.length ? 'nine' : 'eight') + ' categories:\n'
     + '  "liczba"    - a number, price, rate, date, deadline, weight or dimension that '
     + 'does not appear in the sources, or appears there with a different value (then give '
     + '"zrodlo": the passage with the value the source states).\n'
@@ -11570,9 +11590,18 @@ async function uruchomKontroleFaktow(wymus) {
     + '  "ogolnik"   - a vague phrase where a source states the concrete value ("the limits are different", '
     + '"other rules apply", "within the set time" while a source gives the dimensions, the rule or the '
     + 'deadline). Give "zrodlo": the exact passage of the SOURCES with that value, max 160 characters.\n'
+    // Runda C (agencja, 2026-11-23): literowka zrodla przepisana wiernie (wymiar paczki ponizej centymetra) i liczba
+    // dobra, ale z innej uslugi przeszly kontrole, bo zgadzaly sie ze zrodlem. Zgodnosc ze zrodlem to nie wszystko:
+    // wartosc musi miec sens i dotyczyc tego, czego dotyczy w zrodle.
+    + '  "wartosc"   - a value that cannot be right for what it describes, even when a source states it word for '
+    + 'word (a parcel 0.5 cm long, a weight of 0 kg, a share above 100%: most likely a typo in the source), or a '
+    + 'value that lost its unit. Give "zrodlo": the passage of the sources with that value.\n'
     + '  "zakres"    - a claim that stretches a source fact beyond what it says: a '
     + 'different country, a different product, a different kind of customer, a legal or '
-    + 'tax rule the sources never state.\n'
+    + 'tax rule the sources never state; a value the source gives for a different service, variant, channel or '
+    + 'country (the number is right, its scope is not); a conclusion the sources do not draw ("the field is '
+    + 'mandatory, so the offer is for businesses"); the web page itself presented as a fact about the subject '
+    + '(a contact form and its fields, a privacy, cookie or data-controller notice), even when the page text has it.\n'
     // Runda A (2026-10-12): zdanie, ktorego nie ma w zadnym zrodle (misja, badanie, wydarzenie, osoba), szlo jako
     // "zakres" ("Twierdzenie szersze niz zrodlo"), choc uzasadnienie mowilo "zadne zrodlo tego nie podaje".
     + '  "brak"      - a named fact that NO source supports at all: an event, discovery, study or its '
@@ -11616,18 +11645,20 @@ async function uruchomKontroleFaktow(wymus) {
         ? 'Then check the other direction. In "niewykorzystane" list up to 5 concrete facts from the KNOWLEDGE '
           + 'BASE that the article does not use at all and that its reader needs: a value, a limit, a condition, '
           + 'a deadline, a requirement or an option on the article\'s own topic. Skip what the article already '
-          + 'says in other words and facts on other topics. For each give "fakt": the fact in one sentence in '
+          + 'says in other words and facts on other topics. A list in the knowledge base counts as used only when the '
+          + 'article gives all of its items: if the source lists four factors and the article names two, report the '
+          + 'missing ones together as one fact. For each give "fakt": the fact in one sentence in '
           + jezykUwag + ', "zrodlo": the exact passage of the knowledge base, max 160 characters, and "gdzie": '
           + 'the heading from ARTICLE SECTIONS where it belongs, copied exactly, or "" when none fits. '
           + 'An empty list is a valid answer.\n'
         : '')
     + 'Respond ONLY with valid JSON, no markdown, no preamble:\n'
-    + '{"uwagi":[{"rodzaj":"liczba|model|ogolnik|brak|zakres|sprzecznosc|konflikt' + (sieciowe.length ? '|strona' : '')
+    + '{"uwagi":[{"rodzaj":"liczba|model|ogolnik|wartosc|brak|zakres|sprzecznosc|konflikt' + (sieciowe.length ? '|strona' : '')
     + '","cytat":"the exact fragment from the article, max 120 characters","powod":"one sentence in '
     + jezykUwag + ', max 140 characters","zrodlo":"the passage of the sources"' + (sieciowe.length ? ',"strona":1' : '') + '}]'
     + ',"pochodzenie":{"zrodla":0,"model":0}'
     + (wDrugaStrone ? ',"niewykorzystane":[{"fakt":"...","zrodlo":"...","gdzie":"..."}]' : '') + '}\n'
-    + 'The "zrodlo" field only for rodzaj "ogolnik" and for "liczba" when a source states a different value.'
+    + 'The "zrodlo" field only for rodzaj "ogolnik" and "wartosc", and for "liczba" when a source states a different value.'
     + (sieciowe.length ? ' The "strona" field only for rodzaj "strona".' : '') + '\n'
     + 'Max 12 findings, most serious first.'
     + blokInterpunkcji();
@@ -11704,7 +11735,7 @@ async function uruchomKontroleFaktow(wymus) {
 }
 
 const IKONY_UWAG = {
-  liczba: '🔢', model: '🤖', ogolnik: '🎯', brak: '🔎', zakres: '↔️', sprzecznosc: '⚠️', konflikt: '🏳️', strona: '🌐',
+  liczba: '🔢', model: '🤖', ogolnik: '🎯', wartosc: '💥', brak: '🔎', zakres: '↔️', sprzecznosc: '⚠️', konflikt: '🏳️', strona: '🌐',
   'link-obcy': '🔗', 'link-sciezka': '🔗', 'link-martwy': '💀', 'link-niesprawdzony': '❔',
   'link-kotwica': '✍️', 'link-powtorka': '✍️', 'link-pusty': '✍️',
 };
@@ -11942,7 +11973,8 @@ function pokazWynikFaktow(uwagi, stan) {
           : '<div class="cytat">' + (currentLang === 'en' ? '“' : '„') + escapeHtml(cytat) + '”</div>')
         + '<div class="tekst-zwykly">' + escapeHtml(bezSrednikowTekst(powodUwagi) || _t('fakty-powod-' + rodzaj) || '') + '</div>'
         // Runda B: ogolnik (i liczba z inna wartoscia w zrodle) z fragmentem zrodla, ktory podaje konkret.
-        + (String(u.zrodlo || '').trim() && (rodzaj === 'ogolnik' || rodzaj === 'liczba')
+        // Runda C: wartosc, ktora nie moze sie zgadzac, tez z fragmentem zrodla (widac, ze literowka jest juz tam).
+        + (String(u.zrodlo || '').trim() && (rodzaj === 'ogolnik' || rodzaj === 'liczba' || rodzaj === 'wartosc')
           ? '<div class="fakty-w-zrodle">' + escapeHtml(_t('fakty-w-zrodle')) + ' ' + cytatFaktow(String(u.zrodlo).trim()) + '</div>' : '')
         + (linkStrony ? '<div class="fakty-adres" style="margin-top:4px">' + linkStrony + '</div>' : '')
         + '</div>';
@@ -11955,7 +11987,7 @@ function pokazWynikFaktow(uwagi, stan) {
 // i uwagi o odnosnikach zostaja dla czlowieka: tam zrodlo jest, tylko trzeba je obejrzec.
 // Runda B (2026-11-06): do poprawy ida tez zdania "z wiedzy modelu" (pola formularza, kroki, wymagania bez zrodla),
 // a ogolnik i liczba z inna wartoscia w zrodle niosa fragment zrodla - redaktor wstawia z niego konkret, nie usuwa.
-const RODZAJE_DO_POPRAWY = ['liczba', 'model', 'ogolnik', 'brak', 'zakres', 'sprzecznosc', 'konflikt'];
+const RODZAJE_DO_POPRAWY = ['liczba', 'model', 'ogolnik', 'wartosc', 'brak', 'zakres', 'sprzecznosc', 'konflikt'];
 function uwagiDoPoprawy(uwagi) {
   return (Array.isArray(uwagi) ? uwagi : []).filter(function (u) {
     const rodzaj = u ? String(u.rodzaj || '').toLowerCase() : '';
@@ -12032,8 +12064,12 @@ async function poprawZdaniaBezZrodla() {
   if (!uwagi.length) return;
   const jedna = function (t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
   const lista = uwagi.map(function (u, i) {
-    const zrodlo = /^(ogolnik|liczba)$/.test(String(u.rodzaj || '').toLowerCase()) ? jedna(u.zrodlo) : '';
-    return (i + 1) + '. "' + jedna(u.cytat) + '" - ' + jedna(u.powod) + (zrodlo ? '\n   SOURCE: "' + zrodlo + '"' : '');
+    const rodzaj = String(u.rodzaj || '').toLowerCase();
+    const zrodlo = /^(ogolnik|liczba)$/.test(rodzaj) ? jedna(u.zrodlo) : '';
+    // Runda C: przy wartosci bez sensu fragment zrodla nie jest do przepisania (literowka jest juz w zrodle).
+    const wartosc = rodzaj === 'wartosc' ? jedna(u.zrodlo) : '';
+    return (i + 1) + '. "' + jedna(u.cytat) + '" - ' + jedna(u.powod) + (zrodlo ? '\n   SOURCE: "' + zrodlo + '"' : '')
+      + (rodzaj === 'wartosc' ? '\n   IMPLAUSIBLE VALUE' + (wartosc ? ' (the source says: "' + wartosc + '")' : '') : '');
   }).join('\n');
   const system = 'You are a fact-checking editor. A fact check compared the article with its sources and found the '
     + 'fragments listed under FINDINGS without support. Fix ONLY those places:\n'
@@ -12044,6 +12080,10 @@ async function poprawZdaniaBezZrodla() {
     + '- A finding with a SOURCE line: the source states the concrete value. Replace the vague or wrong wording with '
     + 'that value, copied exactly from the SOURCE passage (the same figures and units), and keep the rest of the '
     + 'sentence. This is the one exception to the rule against adding facts: the value comes from the sources, not from you.\n'
+    // Runda C: literowka zrodla ("paczka 0,5 cm") i wartosc bez jednostki.
+    + '- A finding marked IMPLAUSIBLE VALUE: the value cannot be right for what it describes, even if the source says '
+    + 'so, or it lost its unit. If the source passage gives the same number with a unit that makes sense, write it with '
+    + 'that unit. Otherwise remove the value and keep what is certain. Never guess a corrected figure or unit.\n'
     + '- Remove the same detail wherever the article repeats it (summary list, table, meta description).\n'
     + '- A contradiction inside the article: keep the statement the rest of the text supports, or drop both.\n'
     + '- A recommendation of a competitor: remove the recommendation.\n'
@@ -12077,6 +12117,9 @@ async function dopiszNiewykorzystane() {
     + 'generalise or extend it.\n'
     + '- If the article already says the same thing vaguely ("the limits are different"), replace that wording with '
     + 'the fact instead of adding a second sentence.\n'
+    // Runda C: wartosc, ktora nie moze sie zgadzac (literowka zrodla), nie trafia do tekstu takze przy dopisywaniu.
+    + '- A value that cannot be right for what it describes (a typo in the source, such as a parcel 0.5 cm long) is not '
+    + 'added. Keep every value with its unit and within the service, variant or country its SOURCE states.\n'
     + '- Add nothing else: no other fact, figure, name or claim, and no new section unless a fact fits nowhere else.\n'
     + '- Do not rewrite anything else. Keep every heading, link, list, table, the meta description block '
     + '(class="meta-box") and the order of sections exactly as they are.\n'

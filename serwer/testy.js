@@ -961,6 +961,16 @@ async function testyStrony() {
     sprawdz('lista zachowuje punkty', t.includes('- Pakiet do 5 osób'));
     sprawdz('encje sa odkodowane', t.includes('Łodzi') && !t.includes('&#322;') && !t.includes('&#243;'));
     sprawdz('bez znacznikow HTML', !/<[a-z]/i.test(t));
+    // Runda C: formularz bez <form> (pola w zwyklych blokach), okno kontaktu i zgody to nie tresc o ofercie.
+    const zFormularzem = `<main><p>Usługa obejmuje montaż w 2 dni robocze i gwarancję do kwoty z zamówienia.</p>
+      <div class="pola"><select name="kraj"><option>Wybierz województwo</option><option>Region A</option></select>
+      <textarea placeholder="x">Opisz swoją wiadomość do działu sprzedaży</textarea></div>
+      <dialog open><p>Administratorem danych osobowych z formularza jest spółka</p></dialog>
+      <p>Termin montażu zamawia się w panelu klienta przed godziną 14.</p></main>`;
+    const tf = strona.naTekst(zFormularzem);
+    sprawdz('lista wyboru, pole tekstowe i okno dialogowe nie trafiaja do tekstu (Runda C)',
+      !tf.includes('Wybierz województwo') && !tf.includes('Opisz swoją wiadomość') && !tf.includes('Administratorem danych'));
+    sprawdz('tresc wokol formularza zostaje (Runda C)', tf.includes('montaż w 2 dni robocze') && tf.includes('przed godziną 14'));
   }
 
   console.log('\n  strona - pobieranie');

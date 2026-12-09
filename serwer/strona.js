@@ -400,8 +400,10 @@ function naTekst(html) {
   // Najpierw wszystko, co nie jest trescia dla czytelnika. Bez tego w bazie
   // wiedzy ladowal kod JavaScriptu i menu powtorzone na kazdej podstronie.
   t = usunBloki(t, '<!--', '-->', ' ', false);
+  // Runda C (2026-11-23): pola formularza wracaly do artykulow. Formularz zbudowany bez <form> (pola w zwyklych
+  // blokach), okno zgody na cookies albo okno kontaktu (<dialog>) to elementy strony, nie tresc o ofercie.
   for (const znacznik of ['script', 'style', 'noscript', 'svg', 'template',
-    'nav', 'header', 'footer', 'form', 'iframe', 'aside']) {
+    'nav', 'header', 'footer', 'form', 'iframe', 'aside', 'select', 'textarea', 'dialog']) {
     t = usunBloki(t, '<' + znacznik, '</' + znacznik + '>', ' ', true);
   }
   // Jesli strona wyroznia tresc glowna, bierzemy tylko ja.

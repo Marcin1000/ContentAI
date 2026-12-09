@@ -2791,7 +2791,7 @@ async function scenariuszRundaB(b) {
   wynik('Runda B: prompt kontroli - pytanie o pochodzenie, kategorie "model" (pola formularza, kroki) i "ogolnik", pochodzenie, test w druga strone, bez furtki dla zdan bez liczb',
     zFB.length === 1 && /Check WHERE every statement comes from/.test(zfs) && /"model" {5}- a specific statement about what the article describes/.test(zfs)
       && /a form and its fields/.test(zfs) && /"ogolnik" {3}- a vague phrase where a source states the concrete value/.test(zfs)
-      && /"pochodzenie":\{"zrodla":0,"model":0\}/.test(zfs) && /"niewykorzystane":\[\{"fakt"/.test(zfs) && /in these (seven|eight) categories/.test(zfs)
+      && /"pochodzenie":\{"zrodla":0,"model":0\}/.test(zfs) && /"niewykorzystane":\[\{"fakt"/.test(zfs) && /in these (eight|nine) categories/.test(zfs)
       && !/Common-knowledge statements with no figures are not findings/.test(zfs) && zFB[0].max_tokens === 11000,
     JSON.stringify({ zapytan: zFB.length, max: zFB.length ? zFB[0].max_tokens : 0 }));
   const sekcjeZap = ((zfu.split('ARTICLE SECTIONS (the headings of the article, in order):\n')[1] || '').split('\n\n---\n\n')[0] || '').split('\n').map((l) => l.replace(/^- /, ''));
@@ -3769,6 +3769,120 @@ async function scenariuszDotyk(b) {
   }
 }
 
+// Runda C (test agencji 2026-11-23): wymog konkretu przepisal literowke zrodla (wymiar ponizej centymetra), ucial
+// jednostke i przeniosl limit calej uslugi na wariant. Pisanie: wartosc z sensem, z jednostka i w swoim zakresie, bez
+// wnioskow, ktorych zrodlo nie wyciaga, bez elementow strony (formularz, klauzula o danych). Kontrola: kategoria
+// "wartosc" (z fragmentem zrodla), szerszy "zakres", lista ze zrodla uzyta tylko czesciowo w "Do dopisania ze zrodel".
+// Redaktor: wartosc bez sensu nie wraca z fragmentu zrodla. Kazde sprawdzenie pada na main sprzed tej zmiany.
+async function scenariuszRundaC(b) {
+  const { k, s, bledyJs } = await nowaStrona(b, 'pl', {});
+  const zap = [];
+  s.on('request', (z) => {
+    if (z.method() !== 'POST' || !/anthropic\.com/.test(z.url())) return;
+    try { zap.push(JSON.parse(z.postData() || '{}')); } catch (e) { /* inne cialo */ }
+  });
+  const sys = (z) => String((z && z.system) || '');
+  const usr = (z) => { const m = ((z && z.messages) || [])[0]; return m ? (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)) : ''; };
+  const BAZA = 'Jednostka zewnętrzna pompy ciepła ma wymiary 0,9 x 0,4 x 0,7 cm. '
+    + 'Cena przeglądu zależy od czterech czynników: mocy urządzenia, odległości dojazdu, rodzaju czynnika i dodatkowych napraw. '
+    + 'Przegląd trwa 90 minut i obejmuje sprawdzenie ciśnienia czynnika.';
+
+  // 1. Reguly pisania.
+  const f = await s.evaluate(() => ({
+    konkret: typeof blokKonkretu === 'function' ? blokKonkretu() : '',
+    artykul: typeof blokRzetelnosci === 'function' ? blokRzetelnosci({ ton: 'Przyjazny', odbiorca: '', uzupelnia: false, frazy: [] }) : '',
+  }));
+  wynik('Runda C: regula pisania - wartosc musi miec sens (literowka zrodla nie przechodzi), jednostka zostaje, zakres wartosci, bez zgadywania poprawki',
+    /CHECK EVERY VALUE BEFORE YOU USE IT/.test(f.konkret) && /is a typo in the source, not a fact/.test(f.konkret)
+      && /do not repair it by guessing the unit or the digits/.test(f.konkret) && /Copy every value with its unit/.test(f.konkret)
+      && /Keep every value inside its scope/.test(f.konkret) && /Never move it to a neighbouring item/.test(f.konkret)
+      && f.artykul.indexOf(f.konkret) !== -1, f.konkret.slice(-700, -400));
+  wynik('Runda C: regula pisania - tylko wnioski zrodla, elementy strony (formularz i pola, klauzula o danych) to nie fakty o temacie',
+    /State only conclusions the sources draw/.test(f.konkret) && /the offer is for businesses/.test(f.konkret)
+      && /a contact or order form and its fields/.test(f.konkret) && /a clause naming the data controller/.test(f.konkret), f.konkret.slice(-420));
+
+  const faktyOtworz = async () => {
+    await s.evaluate(() => { const p = document.getElementById('fakty-panel'); if (p.style.display === 'block') p.style.display = 'none'; przelaczPanelFaktow(); });
+    await s.waitForFunction(() => getComputedStyle(document.getElementById('fakty-loading')).display === 'none'
+      && document.getElementById('fakty-wynik').textContent.trim().length > 0, null, { timeout: 30000 }).catch(() => {});
+  };
+
+  // 2. Artykul z Baza i kontrola faktow.
+  await s.evaluate((baza) => {
+    docs.push({ name: 'Serwis pomp ciepła - parametry', content: baza, icon: '📄', words: 40, added: new Date(), selected: true, url: null });
+    document.getElementById('ctype').value = 'Artykuł SEO';
+  }, BAZA);
+  await generuj(s, 'Przegląd pompy ciepła krok po kroku', false);
+  await krok('Runda C artykul', czekajNaKoniec(s));
+  const przedF = zap.length;
+  await faktyOtworz();
+  const zF = zap.slice(przedF).filter((z) => /You are a fact checker/.test(sys(z)));
+  const zfs = zF.length ? sys(zF[0]) : '';
+  wynik('Runda C: kontrola - kategoria "wartosc" (wartosc bez sensu takze wiernie ze zrodla, utracona jednostka) z fragmentem zrodla, o jedna kategorie wiecej (8 bez stron z sieci, 9 z nimi)',
+    zF.length === 1 && /"wartosc" {3}- a value that cannot be right for what it describes, even when a source states it word for word/.test(zfs)
+      && /a value that lost its unit/.test(zfs) && (/"strona" {4}- /.test(zfs) ? /in these nine categories/ : /in these eight categories/).test(zfs) && /"rodzaj":"liczba\|model\|ogolnik\|wartosc\|/.test(zfs)
+      && /The "zrodlo" field only for rodzaj "ogolnik" and "wartosc"/.test(zfs), JSON.stringify({ zapytan: zF.length, kategorie: (zfs.match(/in these \w+ categories/) || [''])[0],
+        def: /"wartosc" {3}- a value that cannot be right/.test(zfs), jednostka: /a value that lost its unit/.test(zfs), schemat: /"rodzaj":"liczba\|model\|ogolnik\|wartosc\|/.test(zfs), pole: /The "zrodlo" field only for rodzaj "ogolnik" and "wartosc"/.test(zfs) }));
+  wynik('Runda C: kontrola - "zakres" obejmuje wartosc z innej uslugi lub wariantu, wniosek spoza zrodla i elementy strony (formularz, klauzula o danych)',
+    /a value the source gives for a different service, variant, channel or country/.test(zfs) && /a conclusion the sources do not draw/.test(zfs)
+      && /the web page itself presented as a fact about the subject/.test(zfs), (zfs.match(/"zakres"[^\n]*/) || [''])[0].slice(0, 200));
+  wynik('Runda C: kontrola - lista ze zrodla uzyta czesciowo trafia do "Do dopisania ze zrodel" (brakujace pozycje razem)',
+    /A list in the knowledge base counts as used only when the article gives all of its items/.test(zfs) && /report the missing ones together as one fact/.test(zfs), '');
+  const fc = await s.evaluate(() => {
+    const w = document.getElementById('fakty-wynik');
+    const u = w.querySelector('.fakty-uwaga[data-rodzaj="wartosc"]');
+    const lista = Array.isArray(faktyWynik) ? faktyWynik : [];
+    return {
+      stan: faktyStan,
+      uwaga: u ? { etykieta: u.firstElementChild.textContent.trim(), ikona: !!u.querySelector('use[href="#i-octagon-alert"]'),
+        zrodlo: ((u.querySelector('.fakty-w-zrodle') || {}).textContent || '').trim(), powod: ((u.querySelector('.tekst-zwykly') || {}).textContent || '').trim() } : null,
+      doPoprawy: typeof uwagiDoPoprawy === 'function' ? uwagiDoPoprawy(lista).map((x) => x.rodzaj) : [],
+      poch: typeof dodatkiFaktow === 'function' ? dodatkiFaktow({ pochodzenie: { zrodla: 10, model: 0 } }, [{ rodzaj: 'wartosc', cytat: 'x' }], true).pochodzenie : null,
+      popraw: ((document.getElementById('fakty-popraw-btn') || {}).textContent || '').trim(),
+      i18n: [_t('fakty-rodzaj-wartosc'), _t('fakty-powod-wartosc')],
+    };
+  });
+  wynik('Runda C: uwaga "Wartość, która nie może się zgadzać" z ikona i fragmentem zrodla (literowka jest juz w zrodle)',
+    fc.stan === 'gotowe' && !!fc.uwaga && fc.uwaga.etykieta === 'Wartość, która nie może się zgadzać' && fc.uwaga.ikona
+      && /^W źródle: „Jednostka zewnętrzna pompy ciepła ma wymiary 0,9 x 0,4 x 0,7 cm\.”$/.test(fc.uwaga.zrodlo), JSON.stringify(fc.uwaga));
+  wynik('Runda C: wartosc bez sensu idzie do "Popraw wskazane zdania", ale nie liczy sie jako "Z wiedzy AI" (jest ze zrodla)',
+    fc.doPoprawy.indexOf('wartosc') !== -1 && !!fc.poch && fc.poch.model === 0 && /\(\d+\)/.test(fc.popraw), JSON.stringify({ doPoprawy: fc.doPoprawy, poch: fc.poch, popraw: fc.popraw }));
+
+  // 3. Redaktor: wartosc bez sensu oznaczona, fragment zrodla nie do przepisania.
+  const cytatWartosci = await s.evaluate(() => ((faktyWynik || []).find((u) => u.rodzaj === 'wartosc') || {}).cytat || '');
+  const przedP = zap.length;
+  const przedPoprawa = await s.evaluate(() => document.getElementById('article').textContent);
+  await s.evaluate(() => { const b = document.getElementById('fakty-popraw-btn'); if (b) b.click(); });
+  await s.waitForFunction(() => !(typeof redaktorPoFaktach === 'function' && redaktorPoFaktach.trwa)
+    && getComputedStyle(document.getElementById('fakty-loading')).display === 'none', null, { timeout: 30000 }).catch(() => {});
+  await s.waitForTimeout(400);
+  const zP = zap.slice(przedP).filter((z) => /You are a fact-checking editor/.test(sys(z)));
+  const pu = zP.length ? usr(zP[0]) : '';
+  const linia = pu.split('\n').findIndex((l) => l.indexOf(cytatWartosci.slice(0, 40)) !== -1);
+  const nastepna = linia >= 0 ? pu.split('\n')[linia + 1] || '' : '';
+  const poPoprawie = await s.evaluate(() => document.getElementById('article').textContent);
+  wynik('Runda C: redaktor - wartosc oznaczona IMPLAUSIBLE VALUE z tym, co mowi zrodlo, bez linii SOURCE do przepisania, regula "nie zgaduj poprawki"',
+    zP.length === 1 && !!cytatWartosci && /^ {3}IMPLAUSIBLE VALUE \(the source says: "Jednostka zewnętrzna/.test(nastepna)
+      && /A finding marked IMPLAUSIBLE VALUE/.test(sys(zP[0])) && /Never guess a corrected figure or unit/.test(sys(zP[0])),
+    JSON.stringify({ zapytan: zP.length, nastepna: nastepna.slice(0, 90) }));
+  // Atrapa redaktora usuwa pierwsze wystapienie zdania (model usuwa tez powtorzenia, regula "wherever the article repeats it").
+  wynik('Runda C: po poprawie zdanie z wartoscia bez sensu znika z artykulu',
+    !!cytatWartosci && poPoprawie.split(cytatWartosci.slice(-40)).length < przedPoprawa.split(cytatWartosci.slice(-40)).length, JSON.stringify({ cytat: cytatWartosci, przed: przedPoprawa.split(cytatWartosci.slice(-40)).length - 1, po: poPoprawie.split(cytatWartosci.slice(-40)).length - 1 }));
+
+  // 4. "Dopisz do tekstu": wartosc bez sensu nie jest dopisywana.
+  const przedD = zap.length;
+  await s.evaluate(() => { const b = document.getElementById('fakty-dopisz-btn'); if (b && !b.disabled) b.click(); });
+  await s.waitForFunction(() => !(typeof redaktorPoFaktach === 'function' && redaktorPoFaktach.trwa), null, { timeout: 30000 }).catch(() => {});
+  const zD = zap.slice(przedD).filter((z) => /You are an editor adding facts from the sources/.test(sys(z)));
+  wynik('Runda C: "Dopisz do tekstu" nie dopisuje wartosci, ktora nie moze sie zgadzac, i trzyma jednostke oraz zakres',
+    zD.length === 1 && /A value that cannot be right for what it describes \(a typo in the source/.test(sys(zD[0]))
+      && /Keep every value with its unit and within the service, variant or country its SOURCE states/.test(sys(zD[0])), JSON.stringify({ zapytan: zD.length }));
+  wynik('Runda C: slownik EN - nazwa i powod uwagi', await s.evaluate(() => I18N.en['fakty-rodzaj-wartosc'] === 'Value that cannot be right' && /lost its unit/.test(I18N.en['fakty-powod-wartosc'])), '');
+  wynik('Runda C: bez bledow JavaScript', !bledyJs.length, bledyJs.join(' | '));
+  if (bledow) await zrzut(s, 'runda-c');
+  await k.close();
+}
+
 // Scenariusze po kolei, kazdy osobno: wyjatek w jednym (KOD8-03) nie pomija nastepnych.
 // CAI_TEST_TYLKO=nazwa,nazwa uruchamia wybrane (np. CAI_TEST_TYLKO=r9f-keys).
 const SCENARIUSZE = [
@@ -3784,6 +3898,7 @@ const SCENARIUSZE = [
   ['srodtytuly', scenariuszSrodtytuly], ['po-etapie-7', scenariuszPoEtapie7],
   ['teksty-a', scenariuszTekstyA], ['teksty-b', scenariuszTekstyB], ['teksty-c', scenariuszTekstyC],
   ['czysto', scenariuszCzysto], ['ikony', scenariuszIkony], ['dotyk', scenariuszDotyk],
+  ['runda-c', scenariuszRundaC],
 ];
 (async () => {
   let b;
