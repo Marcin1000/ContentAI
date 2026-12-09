@@ -971,6 +971,17 @@ async function testyStrony() {
     sprawdz('lista wyboru, pole tekstowe i okno dialogowe nie trafiaja do tekstu (Runda C)',
       !tf.includes('Wybierz województwo') && !tf.includes('Opisz swoją wiadomość') && !tf.includes('Administratorem danych'));
     sprawdz('tresc wokol formularza zostaje (Runda C)', tf.includes('montaż w 2 dni robocze') && tf.includes('przed godziną 14'));
+    // Przeglad PR #84: etykiety pol formularza bez <form> tez wypadaja, pytania FAQ (etykieta harmonijki, przycisk) zostaja.
+    const pola = `<main><p>Montaż obejmuje podłączenie i pierwsze uruchomienie urządzenia w dniu wizyty.</p>
+      <div class="pole"><label for="imie">Imię i nazwisko*</label> <input id="imie" name="imie"></div>
+      <div class="pole"><label>Numer telefonu kontaktowego <input type="tel" name="tel"></label></div>
+      <input type="checkbox" id="q1"><label for="q1">Od czego zależy cena montażu?</label><div>Cena zależy od mocy urządzenia.</div>
+      <h3><button aria-expanded="false">Ile trwa pierwsze uruchomienie?</button></h3><p>Uruchomienie trwa godzinę.</p></main>`;
+    const tp = strona.naTekst(pola);
+    sprawdz('etykiety pol formularza (przed polem i z polem w srodku) nie trafiaja do tekstu (przeglad PR #84)',
+      !tp.includes('Imię i nazwisko') && !tp.includes('Numer telefonu kontaktowego'));
+    sprawdz('pytania FAQ w etykiecie harmonijki i w przycisku zostaja (przeglad PR #84)',
+      tp.includes('Od czego zależy cena montażu?') && tp.includes('Ile trwa pierwsze uruchomienie?') && tp.includes('Cena zależy od mocy urządzenia.'));
   }
 
   console.log('\n  strona - pobieranie');

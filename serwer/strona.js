@@ -388,6 +388,39 @@ function zamienNaglowki(t, zamiana) {
   return pos === 0 ? t : wynik + t.slice(pos);
 }
 
+/**
+ * Runda C (przeglad PR #84): etykieta pola formularza (<label> z polem w srodku albo tuz przed polem) -> zamiana.
+ * Formularz zbudowany bez <form> zostawial w tekscie nazwy pol ("Imie", "NIP"). Etykieta bez pola obok zostaje:
+ * pytania FAQ w harmonijce bywaja etykietami (input stoi przed nimi, nie za nimi), a FAQ to tresc o ofercie.
+ * Przyciskow nie ruszamy z tego samego powodu (pytania FAQ w <button>). Jedno przejscie, jak usunBloki:
+ * zamkniecie z ostatniego szukania jest pamietane, a wnetrze etykiety sprawdzane najwyzej na 2000 znakach.
+ */
+function bezEtykietPol(t, zamiana) {
+  const otwarcie = /<label/gi;
+  const zamkniecie = /<\/label>/gi;
+  const POLE = /<(input|select|textarea)\b/i;
+  let wynik = '';
+  let pos = 0;
+  let od = 0;
+  let k = -2;
+  for (;;) {
+    const i = nastepny(otwarcie, t, od);
+    if (i < 0) break;
+    const po = i + 6;
+    if (po < t.length && ZNAK_SLOWA.test(t[po])) { od = po; continue; }
+    if (k !== -1 && k < po) k = nastepny(zamkniecie, t, po);
+    if (k < 0) break;
+    const koniec = k + 8;
+    const dalej = t.slice(koniec, koniec + 400).replace(/^\s+/, '');
+    if (POLE.test(t.slice(po, Math.min(k, po + 2000))) || /^<(input|select|textarea)\b/i.test(dalej)) {
+      wynik += t.slice(pos, i) + zamiana;
+      pos = koniec;
+    }
+    od = koniec;
+  }
+  return pos === 0 ? t : wynik + t.slice(pos);
+}
+
 function tytulStrony(html) {
   const i = nastepny(/<title/gi, html, 0);
   const gt = i < 0 ? -1 : html.indexOf('>', i + 6);
@@ -406,6 +439,7 @@ function naTekst(html) {
     'nav', 'header', 'footer', 'form', 'iframe', 'aside', 'select', 'textarea', 'dialog']) {
     t = usunBloki(t, '<' + znacznik, '</' + znacznik + '>', ' ', true);
   }
+  t = bezEtykietPol(t, ' ');
   // Jesli strona wyroznia tresc glowna, bierzemy tylko ja.
   const glowna = trescGlowna(t);
   if (glowna !== null && glowna.length > 500) t = glowna;

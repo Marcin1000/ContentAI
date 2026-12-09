@@ -2458,6 +2458,12 @@ KONTROLE_BIBLIOTEK = [
 
 # Pliki serwera i narzedzi (sciezka od katalogu repozytorium): (kod, opis, plik, jest, niema).
 KONTROLE_PLIKOW = [
+    # Runda C (2026-11-23, przeglad PR #84): formularz bez <form> - listy wyboru, pola tekstowe, okna i etykiety pol
+    # nie trafiaja do bazy wiedzy; etykiety harmonijki FAQ i przyciski zostaja.
+    ("RC/strona-formularz", "pobieranie strony: select, textarea i dialog wycinane jak form",
+     "serwer/strona.js", "'nav', 'header', 'footer', 'form', 'iframe', 'aside', 'select', 'textarea', 'dialog']", None),
+    ("RC/strona-etykiety", "pobieranie strony: etykieta pola formularza (z polem w srodku albo tuz przed polem) wycinana, inne etykiety zostaja",
+     "serwer/strona.js", "  t = bezEtykietPol(t, ' ');", None),
     ("UI-Z/email-koszt-ai", "e-mail powitalny: koszt AI tego jednego artykulu (jak w aplikacji, nie 'koszt modelu tego jednego tekstu')",
      "serwer/poczta-szablony.js", "koszt AI tego jednego artykułu pokrywamy my.", "koszt modelu tego jednego tekstu"),
     ("UI-Z/ekrany-dane-marki", "usuwanie konta: 'dane marki' i kopia historii w Historii (jak w aplikacji)",

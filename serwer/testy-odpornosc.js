@@ -43,6 +43,10 @@ async function testyStrony({ sprawdz }) {
   const m = zmierz(() => strona.naTekst(mieszanka));
   sprawdz(`KOD8-02: ${Math.round(mieszanka.length / 1024)} kB niedomknietych komentarzy, naglowkow, list i "<" w mniej niz 500 ms (${Math.round(m.ms)} ms)`,
     m.ms < 500 && m.wynik.includes('slowo'));
+  // Przeglad PR #84: etykiety pol formularza tez w czasie liniowym (tysiace <label> z jednym zamknieciem na koncu).
+  const etykiety = zmierz(() => strona.naTekst('<label>pole '.repeat(32000) + '</label><input><p>tresc za polami</p>'));
+  sprawdz(`32 000 etykiet <label> z jednym zamknieciem w mniej niz 300 ms (${Math.round(etykiety.ms)} ms)`,
+    etykiety.ms < 300 && etykiety.wynik.includes('tresc za polami'));
   let wyjatek = null;
   let encje = '';
   try {
